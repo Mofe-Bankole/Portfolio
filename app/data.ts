@@ -91,6 +91,74 @@ export const PROJECTS: Project[] = [
   },
 ];
 
+export type Interest = {
+  ticker: string;
+  name: string;
+  sector: string;
+  why: string;
+  href: string;
+};
+
+// Companies I'm aiming for. Edit the `why` lines / links freely.
+export const INTERESTS: Interest[] = [
+  {
+    ticker: "GROK",
+    name: "Grok",
+    sector: "AI",
+    why: "Lauren Tan's work is the bar. I want to be part of something that great.",
+    href: "https://x.ai/careers",
+  },
+  {
+    ticker: "NVDA",
+    name: "NVIDIA",
+    sector: "Compute",
+    why: "The one I'm grinding hardest for.",
+    href: "https://www.nvidia.com/en-us/about-nvidia/careers/",
+  },
+  {
+    ticker: "MSFT",
+    name: "Microsoft",
+    sector: "Big Tech",
+    why: "Linux user, still. A junior SE seat, remote or onsite, would be heaven.",
+    href: "https://careers.microsoft.com",
+  },
+  {
+    ticker: "X",
+    name: "X",
+    sector: "Social",
+    why: "My favourite platform. I basically live there.",
+    href: "https://careers.x.com",
+  },
+  {
+    ticker: "LMMA",
+    name: "Lemma",
+    sector: "Agents",
+    why: "Agents rule.",
+    href: "https://uselemma.ai",
+  },
+  {
+    ticker: "SPOT",
+    name: "Spotify",
+    sector: "Streaming",
+    why: "I could help with a few performance issues :)",
+    href: "https://www.lifeatspotify.com",
+  },
+  {
+    ticker: "CNN",
+    name: "CNN",
+    sector: "Media",
+    why: "Telecommunication matters. News at that scale is infrastructure.",
+    href: "https://www.cnn.com",
+  },
+  {
+    ticker: "PS",
+    name: "PlayStation",
+    sector: "Gaming",
+    why: "Building for players at the highest level.",
+    href: "https://careers.playstation.com",
+  },
+];
+
 export const ABOUT_FACTS = [
   { label: "Based in", value: "Ibadan, Nigeria" },
   { label: "Focus", value: "Solana · Sui · multi-chain agents" },

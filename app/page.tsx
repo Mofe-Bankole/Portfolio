@@ -11,6 +11,7 @@ import { FaGithub } from "react-icons/fa6";
 import {
   ABOUT_FACTS,
   CONTACTS,
+  INTERESTS,
   PRINCIPLES,
   PROJECTS,
   STACK_GROUPS,
@@ -281,6 +282,26 @@ export default function Portfolio() {
               }
             });
 
+            /* ---------- watchlist: rows tick in, tickers decode ---------- */
+            q(".watch-row").forEach((row, i) => {
+              const tick = row.querySelector<HTMLElement>(".watch-ticker");
+              const tl = gsap.timeline({ scrollTrigger: { trigger: row, start: "top 90%" } });
+              tl.from(row, { y: 30, autoAlpha: 0, duration: 0.8, ease: "expo.out", delay: (i % 3) * 0.04 });
+              if (tick) {
+                tl.to(tick, {
+                  duration: 0.9,
+                  scrambleText: { text: tick.dataset.ticker ?? "", chars: "ABCDEFGHIJKLMNOPQRSTUVWXYZ", revealDelay: 0.15, speed: 0.5 },
+                }, 0.1);
+              }
+            });
+            gsap.from(".watch-note", {
+              y: 20,
+              autoAlpha: 0,
+              duration: 0.9,
+              ease: "expo.out",
+              scrollTrigger: { trigger: ".watch-note", start: "top 92%" },
+            });
+
             /* ---------- approach: horizontal pin on desktop ---------- */
             if (desktop) {
               const track = q(".principles-track")[0];
@@ -411,10 +432,27 @@ export default function Portfolio() {
                 };
               });
 
+              /* watchlist: re-scramble ticker on hover */
+              const watchRows = q(".watch-row") as HTMLElement[];
+              const watchCleanups = watchRows.map((row) => {
+                const tick = row.querySelector<HTMLElement>(".watch-ticker");
+                const enter = contextSafe(() => {
+                  if (!tick) return;
+                  gsap.to(tick, {
+                    duration: 0.5,
+                    overwrite: true,
+                    scrambleText: { text: tick.dataset.ticker ?? "", chars: "ABCDEFGHIJKLMNOPQRSTUVWXYZ", speed: 0.8 },
+                  });
+                });
+                row.addEventListener("mouseenter", enter);
+                return () => row.removeEventListener("mouseenter", enter);
+              });
+
               return () => {
                 window.removeEventListener("mousemove", onMove);
                 window.removeEventListener("mouseover", onOver);
                 cleanups.forEach((fn) => fn());
+                watchCleanups.forEach((fn) => fn());
                 html.style.overflow = "";
               };
             }
@@ -469,6 +507,7 @@ export default function Portfolio() {
             <div className="navlinks">
               <button onClick={() => scrollTo("about")}>About</button>
               <button onClick={() => scrollTo("ledger")}>Shipped</button>
+              <button onClick={() => scrollTo("watchlist")}>Watchlist</button>
               <button onClick={() => scrollTo("approach")}>Approach</button>
               <button onClick={() => scrollTo("stack")}>Stack</button>
               <button onClick={() => scrollTo("contact")}>Contact</button>
@@ -584,11 +623,47 @@ export default function Portfolio() {
         </div>
       </section>
 
+      {/* ---------- watchlist ---------- */}
+      <section id="watchlist">
+        <div className="wrap">
+          <SectionHead index="03" eyebrow="Long positions — where I want to end up" title="Interested In" count={INTERESTS.length} />
+          <div className="watch">
+            <div className="watch-head" aria-hidden>
+              <span />
+              <span>Sym</span>
+              <span>Company</span>
+              <span className="watch-col-sector">Sector</span>
+              <span className="watch-col-pos">Position</span>
+              <span />
+            </div>
+            {INTERESTS.map((c) => (
+              <a className="watch-row" key={c.name} href={c.href} target="_blank" rel="noreferrer">
+                <span className="watch-dot" aria-hidden />
+                <span className="watch-ticker" data-ticker={c.ticker}>
+                  {c.ticker}
+                </span>
+                <span className="watch-main">
+                  <span className="watch-name">{c.name}</span>
+                  <span className="watch-why">{c.why}</span>
+                </span>
+                <span className="watch-sector">{c.sector}</span>
+                <span className="watch-pos">▲ LONG</span>
+                <ArrowUpRight className="watch-arrow" size={18} strokeWidth={2} />
+              </a>
+            ))}
+          </div>
+          <p className="watch-note">
+            Not a 3-week sprint, not a 6-month one. I want to be awesome, do more with AI, and make an impact —
+            this is the long game.
+          </p>
+        </div>
+      </section>
+
       {/* ---------- approach ---------- */}
       <section id="approach" className="approach">
         <div className="approach-inner">
           <div className="wrap">
-            <SectionHead index="03" eyebrow="How I build — three working principles" title="Approach" />
+            <SectionHead index="04" eyebrow="How I build — three working principles" title="Approach" />
           </div>
           <div className="principles-track">
             {PRINCIPLES.map((p, i) => (
@@ -610,7 +685,7 @@ export default function Portfolio() {
       {/* ---------- stack ---------- */}
       <section id="stack">
         <div className="wrap">
-          <SectionHead index="04" eyebrow="What I build with" title="Stack" />
+          <SectionHead index="05" eyebrow="What I build with" title="Stack" />
           <div className="stack-groups">
             {STACK_GROUPS.map((g) => (
               <div className="stack-row" key={g.label}>
@@ -631,7 +706,7 @@ export default function Portfolio() {
       {/* ---------- track record ---------- */}
       <section id="track">
         <div className="wrap">
-          <SectionHead index="05" eyebrow="Where I've competed" title="Record" />
+          <SectionHead index="06" eyebrow="Where I've competed" title="Record" />
           <div className="track-list">
             <div className="track-line">
               <div className="track-line-fill" />
