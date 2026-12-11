@@ -7,7 +7,6 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import { ScrambleTextPlugin } from "gsap/ScrambleTextPlugin";
 import { ArrowUpRight, ArrowDown } from "lucide-react";
-import { FaGithub } from "react-icons/fa6";
 import {
   ABOUT_FACTS,
   CONTACTS,
@@ -16,73 +15,14 @@ import {
   PROJECTS,
   STACK_GROUPS,
   TRACK_RECORD,
-  type Project,
 } from "./data";
 import ThemeToggle from "./theme-toggle";
+import Work from "./work";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger, SplitText, ScrambleTextPlugin);
 
 const MARQUEE_WORDS = ["Solana", "Sui", "Ethereum", "Avalanche", "Monad", "Starknet"];
 const HEX = "0123456789abcdef";
-
-function hashish(str: string) {
-  let h = 0;
-  for (let i = 0; i < str.length; i++) {
-    h = (h * 31 + str.charCodeAt(i)) >>> 0;
-  }
-  return "0x" + h.toString(16).padStart(8, "0").slice(0, 8);
-}
-
-function statusClass(status: Project["status"]) {
-  if (status === "LIVE") return "pill pill-live";
-  if (status === "SHIPPED") return "pill pill-shipped";
-  if (status === "BUILDING") return "pill pill-building";
-  return "pill pill-progress";
-}
-
-function LedgerRow({ project, index }: { project: Project; index: number }) {
-  const hash = hashish(project.name);
-  return (
-    <div className="ledger-row">
-      <div className="ledger-num">{String(index + 1).padStart(2, "0")}</div>
-      <div className="ledger-hash" data-hash={hash}>
-        {hash}
-      </div>
-      <div className="ledger-main">
-        <div className="ledger-top">
-          <h3 className="ledger-name">{project.name}</h3>
-          <span className={statusClass(project.status)}>
-            {project.status === "LIVE" && <span className="dot" />}
-            {project.status}
-          </span>
-        </div>
-        <p className="ledger-detail">{project.detail}</p>
-        <div className="ledger-tags">
-          {project.stack.map((s) => (
-            <span key={s} className="tag">
-              {s}
-            </span>
-          ))}
-          <span className="ledger-meta">{project.meta}</span>
-        </div>
-        {(project.github || project.demo) && (
-          <div className="ledger-links">
-            {project.github && (
-              <a href={project.github} target="_blank" rel="noreferrer" className="ledger-link-btn">
-                <FaGithub size={13} /> Code
-              </a>
-            )}
-            {project.demo && (
-              <a href={project.demo} target="_blank" rel="noreferrer" className="ledger-link-btn">
-                <ArrowUpRight size={13} strokeWidth={2} /> Demo
-              </a>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
 
 function SectionHead({ index, eyebrow, title, count }: { index: string; eyebrow: string; title: string; count?: number }) {
   return (
@@ -268,19 +208,43 @@ export default function Portfolio() {
               scrollTrigger: { trigger: ".about-facts", start: "top 80%" },
             });
 
-            /* ---------- ledger rows: reveal + hash decode ---------- */
-            q(".ledger-row").forEach((row) => {
-              const hashEl = row.querySelector<HTMLElement>(".ledger-hash");
-              const tl = gsap.timeline({ scrollTrigger: { trigger: row, start: "top 88%" } });
-              tl.from(row, { y: 50, autoAlpha: 0, duration: 1, ease: "expo.out" })
-                .from(row.querySelectorAll(".tag"), { y: 10, autoAlpha: 0, stagger: 0.04, duration: 0.5 }, 0.25);
-              if (hashEl) {
-                tl.to(hashEl, {
-                  duration: 1.1,
-                  scrambleText: { text: hashEl.dataset.hash ?? "", chars: HEX, revealDelay: 0.2, speed: 0.5 },
-                }, 0.1);
-              }
+            /* ---------- work: stats count up, cards rise in batches, hashes decode ---------- */
+            gsap.from(".work-stats > div, .work-filters", {
+              y: 24,
+              autoAlpha: 0,
+              duration: 0.8,
+              stagger: 0.06,
+              ease: "expo.out",
+              scrollTrigger: { trigger: ".work-toolbar", start: "top 88%" },
             });
+            const workCards = q(".work-card:not(.is-hidden)") as HTMLElement[];
+            gsap.set(workCards, { autoAlpha: 0, y: 60 });
+            ScrollTrigger.batch(workCards, {
+              start: "top 90%",
+              once: true,
+              onEnter: (batch) => {
+                gsap.to(batch, { autoAlpha: 1, y: 0, duration: 1, stagger: 0.1, ease: "expo.out", overwrite: true });
+                batch.forEach((card) => {
+                  const hashEl = (card as HTMLElement).querySelector<HTMLElement>(".work-hash");
+                  if (hashEl) {
+                    gsap.to(hashEl, {
+                      duration: 1.1,
+                      delay: 0.15,
+                      scrambleText: { text: hashEl.dataset.hash ?? "", chars: HEX, revealDelay: 0.2, speed: 0.5 },
+                    });
+                  }
+                });
+              },
+            });
+            if (desktop) {
+              q(".work-card.is-featured .work-shot img").forEach((img) => {
+                gsap.fromTo(
+                  img,
+                  { yPercent: -4 },
+                  { yPercent: 4, ease: "none", scrollTrigger: { trigger: img, start: "top bottom", end: "bottom top", scrub: true } },
+                );
+              });
+            }
 
             /* ---------- watchlist: rows tick in, tickers decode ---------- */
             q(".watch-row").forEach((row, i) => {
@@ -432,6 +396,21 @@ export default function Portfolio() {
                 };
               });
 
+              /* work cards: re-scramble hash on hover */
+              const workHover = (q(".work-card") as HTMLElement[]).map((card) => {
+                const hashEl = card.querySelector<HTMLElement>(".work-hash");
+                const enter = contextSafe(() => {
+                  if (!hashEl) return;
+                  gsap.to(hashEl, {
+                    duration: 0.6,
+                    overwrite: true,
+                    scrambleText: { text: hashEl.dataset.hash ?? "", chars: HEX, speed: 0.8 },
+                  });
+                });
+                card.addEventListener("mouseenter", enter);
+                return () => card.removeEventListener("mouseenter", enter);
+              });
+
               /* watchlist: re-scramble ticker on hover */
               const watchRows = q(".watch-row") as HTMLElement[];
               const watchCleanups = watchRows.map((row) => {
@@ -453,6 +432,7 @@ export default function Portfolio() {
                 window.removeEventListener("mouseover", onOver);
                 cleanups.forEach((fn) => fn());
                 watchCleanups.forEach((fn) => fn());
+                workHover.forEach((fn) => fn());
                 html.style.overflow = "";
               };
             }
@@ -611,15 +591,11 @@ export default function Portfolio() {
         </div>
       </section>
 
-      {/* ---------- ledger ---------- */}
+      {/* ---------- work ---------- */}
       <section id="ledger">
         <div className="wrap">
-          <SectionHead index="02" eyebrow="A running ledger of what I've built" title="Shipped" count={PROJECTS.length} />
-          <div className="ledger">
-            {PROJECTS.map((p, i) => (
-              <LedgerRow project={p} index={i} key={p.name} />
-            ))}
-          </div>
+          <SectionHead index="02" eyebrow="Everything I've built, in one place" title="Shipped" count={PROJECTS.length} />
+          <Work />
         </div>
       </section>
 
